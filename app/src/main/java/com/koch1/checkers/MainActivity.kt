@@ -20,12 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF202124)
-private val Muted = Color(0xFF5F6368)
-private val Blue = Color(0xFF0B57D0)
-private val BoardLight = Color(0xFFF1EDE5)
-private val BoardDark = Color(0xFF667C91)
-private val Surface = Color(0xFFF7F8FC)
+private val Ink = Color(0xFFFFF2DF)
+private val Muted = Color(0xFFC1AFCB)
+private val Blue = Color(0xFFFF4C8B)
+private val BoardLight = Color(0xFFFFD978)
+private val BoardDark = Color(0xFF4A2168)
+private val Surface = Color(0xFF21132E)
 
 enum class MoveStyle {
     DIAGONAL, FORWARD, SIDEWAYS, FORWARD_SIDE, ORTHOGONAL, CROSS,
@@ -116,8 +116,8 @@ fun KochApp() {
     var selectedMode by remember { mutableStateOf<Mode?>(null) }
     var query by remember { mutableStateOf("") }
     var dark by remember { mutableStateOf(false) }
-    val bg = if (dark) Color(0xFF121318) else Surface
-    val fg = if (dark) Color(0xFFE5E2E9) else Ink
+    val bg = if (dark) Color(0xFF090611) else Surface
+    val fg = Ink
     MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFFA8C7FA), background = bg, surface = Color(0xFF202127)) else lightColorScheme(primary = Blue, background = bg, surface = Color.White)) {
         Surface(Modifier.fillMaxSize(), color = bg) {
             if (selectedMode == null) {
@@ -126,11 +126,11 @@ fun KochApp() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("KOCH1", color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                            Text("Шашки, но безумнее", color = fg, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                            Text("ШАШЕЧНЫЙ БЕСПРЕДЕЛ", color = fg, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 0.3.sp)
                         }
                         Switch(checked = dark, onCheckedChange = { dark = it })
                     }
-                    Text("50 режимов. Одна доска. Никаких скучных партий.", color = Muted, fontSize = 14.sp)
+                    Text("50 АРЕН • 13 СТИЛЕЙ ХОДА • НИ ОДНОЙ СКУЧНОЙ ПАРТИИ", color = Color(0xFFFFB64A), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
                     Spacer(Modifier.height(20.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         StatChip("50", "режимов", Modifier.weight(1f))
@@ -145,11 +145,11 @@ fun KochApp() {
                             Card(
                                 Modifier.fillMaxWidth().clickable { selectedMode = mode },
                                 shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF202127) else Color.White)
+                                colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF21152D) else Color(0xFF382044))
                             ) {
                                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(46.dp).background(if (mode.chaos > 0) Color(0xFFFFE2B8) else Color(0xFFDCE8FF), CircleShape), contentAlignment = Alignment.Center) {
-                                        Text(if (mode.chaos > 0) "✦" else "◉", fontSize = 23.sp, color = if (mode.chaos > 0) Color(0xFF8A4B08) else Blue)
+                                    Box(Modifier.size(50.dp).background(if (mode.id % 2 == 0) Color(0xFFFFB64A) else Color(0xFFBFA2FF), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                                        Text("%02d".format(mode.id), fontSize = 17.sp, fontWeight = FontWeight.Black, color = if (mode.id % 2 == 0) Color(0xFF5C1B3B) else Color(0xFF35114D))
                                     }
                                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                         Text(mode.name, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -188,10 +188,10 @@ fun GameScreen(mode: Mode, foreground: Color, dark: Boolean, onBack: () -> Unit)
     var history by remember { mutableStateOf(listOf<Pair<List<Piece?>,Int>>()) }
     val moves = selected?.let { legalMoves(board, it.first, it.second, mode) } ?: emptyList()
     val destinations = moves.map { it.r to it.c }.toSet()
-    val lightSquare = if (dark) Color(0xFFB7B2A8) else BoardLight
-    val darkSquare = if (dark) Color(0xFF43586E) else BoardDark
+    val lightSquare = if (dark) Color(0xFFFFC85C) else BoardLight
+    val darkSquare = if (dark) Color(0xFF2B1747) else BoardDark
     val whitePiece = Color(0xFFFFD66B)
-    val blackPiece = Color(0xFF26364A)
+    val blackPiece = Color(0xFF171224)
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(18.dp))
@@ -237,7 +237,7 @@ fun GameScreen(mode: Mode, foreground: Color, dark: Boolean, onBack: () -> Unit)
                                             val moving = next[from.first * 8 + from.second]!!
                                             next[from.first * 8 + from.second] = null
                                             move.captured.forEach { (cr,cc) -> next[cr * 8 + cc] = null }
-                                            val crowned = moving.king || (turn == 1 && r == 0) || (turn == 2 && r == 7) || mode.chaos == 1
+                                            val crowned = moving.king || (turn == 1 && r == 0) || (turn == 2 && r == 7) || mode.allKings
                                             next[r * 8 + c] = moving.copy(king = crowned)
                                             board = next
                                             turn = 3 - turn
