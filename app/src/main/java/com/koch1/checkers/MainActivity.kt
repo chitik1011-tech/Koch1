@@ -49,7 +49,7 @@ data class Mode(
 )
 
 private val modes = listOf(
-    Mode(1,"Классика","База","Обычные диагональные шашки.", layout=BoardLayout.CLASSIC),
+    Mode(1,"Классика","База","Обычные диагональные шашки с летающими дамками.", layout=BoardLayout.CLASSIC, flyingKings=true),
     Mode(2,"Марш-бросок","Движение","Обычные фигуры ходят только прямо вперёд.", MoveStyle.FORWARD),
     Mode(3,"Боковой беспредел","Движение","Фигуры двигаются только влево и вправо.", MoveStyle.SIDEWAYS, BoardLayout.SIDE_LINES),
     Mode(4,"Фланговый марш","Движение","Только вперёд и по горизонтали. Диагонали запрещены.", MoveStyle.FORWARD_SIDE),
@@ -258,8 +258,22 @@ fun GameScreen(mode: Mode, foreground: Color, dark: Boolean, onBack: () -> Unit)
                         ) {
                             if (isTarget) Box(Modifier.size(13.dp).background(Color(0xFF9BE7A5), CircleShape))
                             if (piece != null) {
-                                Box(Modifier.fillMaxSize(0.82f).padding(3.dp).background(if (piece.side == 1) whitePiece else blackPiece, CircleShape).then(if (isSelected) Modifier.shadow(7.dp, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
-                                    if (piece.king) Text("✦", color = if (piece.side == 1) Color(0xFF795000) else Color(0xFFFFD66B), fontSize = 19.sp)
+                                Box(
+                                    Modifier.fillMaxSize(0.88f).padding(2.dp)
+                                        .shadow(if (isSelected) 12.dp else 5.dp, CircleShape)
+                                        .background(if (piece.side == 1) whitePiece else blackPiece, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxSize(0.78f)
+                                            .background(if (piece.side == 1) Color(0xFFFFF0A8) else Color(0xFF7651A1), CircleShape)
+                                    )
+                                    Text(
+                                        if (piece.king) "♛" else "✦",
+                                        color = if (piece.side == 1) Color(0xFF8A4D00) else Color(0xFFFFD66B),
+                                        fontSize = if (piece.king) 20.sp else 9.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                             }
                             if (isSelected) Box(Modifier.fillMaxSize().padding(2.dp).background(Color.Transparent, RoundedCornerShape(2.dp)))
@@ -325,7 +339,7 @@ private fun forward(row: Int, side: Int): Int = if (side == 1) -1 else 1
 private fun directions(piece: Piece, mode: Mode, row: Int): List<Pair<Int,Int>> {
     val f = forward(row, piece.side)
     return when (mode.style) {
-        MoveStyle.DIAGONAL -> if (piece.king || mode.flyingKings) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        MoveStyle.DIAGONAL -> if (piece.king) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
             else listOf(f to -1, f to 1)
         MoveStyle.FORWARD -> if (piece.king) listOf(-1 to 0, 1 to 0) else listOf(f to 0)
         MoveStyle.SIDEWAYS -> listOf(0 to -1, 0 to 1)
