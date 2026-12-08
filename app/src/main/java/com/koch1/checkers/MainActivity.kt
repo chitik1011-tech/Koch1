@@ -27,69 +27,78 @@ private val BoardLight = Color(0xFFF1EDE5)
 private val BoardDark = Color(0xFF667C91)
 private val Surface = Color(0xFFF7F8FC)
 
+enum class MoveStyle {
+    DIAGONAL, FORWARD, SIDEWAYS, FORWARD_SIDE, ORTHOGONAL, CROSS,
+    KNIGHT, HOPPER, SLIDER, FORWARD_TWO, BACK_DIAGONAL, TELEPORT, KING_ONLY
+}
+
+enum class BoardLayout {
+    CLASSIC, FULL_ROWS, SIDE_LINES, CORNERS, CENTER, CROSS, STAGGERED, RING
+}
+
 data class Mode(
     val id: Int,
     val name: String,
     val category: String,
     val description: String,
-    val backwardCapture: Boolean = false,
+    val style: MoveStyle = MoveStyle.DIAGONAL,
+    val layout: BoardLayout = BoardLayout.CLASSIC,
     val flyingKings: Boolean = false,
     val mustCapture: Boolean = true,
-    val fastKings: Boolean = false,
-    val chaos: Int = 0
+    val allKings: Boolean = false
 )
 
 private val modes = listOf(
-    Mode(1,"Классика","Классика","Обычные русские шашки."),
-    Mode(2,"Без пощады","Классика","Взятие обязательно; пропускать дамку нельзя."),
-    Mode(3,"Охотник","Классика","Можно бить назад обычной шашкой.",true),
-    Mode(4,"Королевский полёт","Классика","Дамка летает на любое расстояние.",false,true),
-    Mode(5,"Турбо-дамки","Скорость","Дамки двигаются на две клетки за ход.",false,false,true,true),
-    Mode(6,"Свободный захват","Классика","Можно отказаться от взятия.",false,false,false),
-    Mode(7,"Максимальный аппетит","Тактика","Нужно выбрать серию с наибольшим числом взятий.",true),
-    Mode(8,"Охота назад","Тактика","Все шашки умеют брать назад.",true),
-    Mode(9,"Дамки повсюду","Хаос","Каждая новая шашка сразу становится дамкой.",false,true,true,false,1),
-    Mode(10,"Одинокий герой","Испытание","Начинаешь с одной шашкой против толпы.",false,false,true,false,2),
-    Mode(11,"Зеркало","Хаос","Симметричные стартовые позиции и смена сторон.",true),
-    Mode(12,"Ледяное поле","Хаос","После каждого хода меняется сторона следующего игрока.",false,false,false,false,3),
-    Mode(13,"Бешеные шашки","Скорость","Разрешены взятия назад и быстрые дамки.",true,false,true,true),
-    Mode(14,"Только дамки","Испытание","На доске с самого начала только дамки.",false,true,true,false,4),
-    Mode(15,"Без обязательств","Классика","Можно ходить даже при доступном взятии.",false,false,false),
-    Mode(16,"Слепой старт","Испытание","Начальная расстановка скрыта до первого хода.",false,false,true,false,5),
-    Mode(17,"Двойной удар","Тактика","Приоритет цепочек из двух и более взятий.",true),
-    Mode(18,"Шашечный спринт","Скорость","Партия до первого превращения в дамку.",false,false,true,true),
-    Mode(19,"Тихая война","Тактика","Обычные шашки не могут бить назад."),
-    Mode(20,"Обратный мир","Хаос","Обычные шашки ходят и берут назад.",true),
-    Mode(21,"Супердамка","Хаос","Дамка летает, обычные шашки берут назад.",true,true),
-    Mode(22,"Последний рубеж","Испытание","Победа после потери всех шашек соперника."),
-    Mode(23,"Блиц","Скорость","Быстрые дамки и свободный выбор взятия.",false,false,false,true),
-    Mode(24,"Мясорубка","Хаос","Назад бить можно, взятие обязательно.",true),
-    Mode(25,"Корона за ход","Хаос","Каждая шашка получает корону после первого хода.",false,true,true,false,1),
-    Mode(26,"Дальнобой","Тактика","Дамки летают через всю доску.",false,true),
-    Mode(27,"Упрямцы","Испытание","Нельзя отступать обычной шашкой."),
-    Mode(28,"Свободная охота","Тактика","Любой доступный маршрут взятия разрешён.",true,false,false),
-    Mode(29,"Три жизни","Хаос","Условная серия: игра до трёх побед.",false,false,true,false,6),
-    Mode(30,"Дамочный шторм","Скорость","Все дамки ускорены.",false,true,true,true),
-    Mode(31,"Без дамок","Испытание","Превращение отключено."),
-    Mode(32,"Охотник на дамок","Тактика","Взятие назад разрешено.",true),
-    Mode(33,"Хаос 8×8","Хаос","Непредсказуемая партия с обратным взятием.",true,false,false,false,3),
-    Mode(34,"Суперзахват","Тактика","Обратное взятие и длинные серии.",true,true),
-    Mode(35,"Короткий фитиль","Скорость","Игра до 12 ходов без взятия."),
-    Mode(36,"Ураган","Хаос","Быстрые дамки и обратные взятия.",true,false,true,true),
-    Mode(37,"Дуэль новичков","Обучение","Спокойная классическая партия."),
-    Mode(38,"Тренировка дамки","Обучение","Летающая дамка и обычные правила.",false,true),
-    Mode(39,"Тренировка атаки","Обучение","Можно брать назад.",true),
-    Mode(40,"Тренировка защиты","Обучение","Свободный выбор хода.",false,false,false),
-    Mode(41,"Без тормозов","Скорость","Все специальные правила включены.",true,true,false,true),
-    Mode(42,"Шашечный ад","Хаос","Максимум свободы и обратные взятия.",true,true,false,true,3),
-    Mode(43,"Золотая корона","Хаос","Ускоренные летающие дамки.",false,true,true,true,1),
-    Mode(44,"Один против всех","Испытание","Режим выживания на доске."),
-    Mode(45,"Последняя шашка","Испытание","Побеждает тот, кто сохранит последнюю шашку."),
-    Mode(46,"Рикошет","Хаос","Разрешено обратное взятие.",true,false,false,false,5),
-    Mode(47,"Молниеносные","Скорость","Быстрые дамки, короткие партии.",false,false,true,true),
-    Mode(48,"Профи","Классика","Строгие классические правила."),
-    Mode(49,"Безумная корона","Хаос","Летающие дамки и обратные взятия.",true,true,true,false,1),
-    Mode(50,"Абсолютный хаос","Хаос","Самый безумный набор правил.",true,true,false,true,7)
+    Mode(1,"Классика","База","Обычные диагональные шашки.", layout=BoardLayout.CLASSIC),
+    Mode(2,"Марш-бросок","Движение","Обычные фигуры ходят только прямо вперёд.", MoveStyle.FORWARD),
+    Mode(3,"Боковой беспредел","Движение","Фигуры двигаются только влево и вправо.", MoveStyle.SIDEWAYS, BoardLayout.SIDE_LINES),
+    Mode(4,"Фланговый марш","Движение","Только вперёд и по горизонтали. Диагонали запрещены.", MoveStyle.FORWARD_SIDE),
+    Mode(5,"Городские улицы","Движение","Ход только по прямым: вперёд и по бокам.", MoveStyle.ORTHOGONAL, BoardLayout.FULL_ROWS),
+    Mode(6,"Восемь направлений","Движение","Можно шагать по всем восьми направлениям.", MoveStyle.CROSS, BoardLayout.CENTER),
+    Mode(7,"Конница","Движение","Фигуры ходят буквой «Г», как шахматный конь.", MoveStyle.KNIGHT, BoardLayout.FULL_ROWS),
+    Mode(8,"Прыгун","Движение","Перепрыгивай через соседнюю фигуру и занимай клетку за ней.", MoveStyle.HOPPER, BoardLayout.STAGGERED),
+    Mode(9,"Снайпер","Движение","Дальние диагональные ходы на любое число свободных клеток.", MoveStyle.SLIDER, BoardLayout.CENTER, true),
+    Mode(10,"Двойной шаг","Движение","Можно пройти прямо вперёд на одну или две клетки.", MoveStyle.FORWARD_TWO),
+    Mode(11,"Задний ход","Движение","Обычные фигуры ходят по диагонали во все стороны.", MoveStyle.BACK_DIAGONAL),
+    Mode(12,"Только короли","Арена","Все начинают дамками; обычных шашек нет.", MoveStyle.KING_ONLY, BoardLayout.FULL_ROWS, true, true, true),
+    Mode(13,"Телепорт","Хаос","За ход можно переместиться на любую свободную клетку.", MoveStyle.TELEPORT, BoardLayout.RING, false, false),
+    Mode(14,"Без тормозов","Хаос","Все восемь направлений и свободный выбор взятия.", MoveStyle.CROSS, BoardLayout.STAGGERED, false, false),
+    Mode(15,"Левый фланг","Арена","Только горизонтальные ходы; старт с боковых линий.", MoveStyle.SIDEWAYS, BoardLayout.SIDE_LINES, false, false),
+    Mode(16,"Правый фланг","Арена","Вперёд и вправо/влево, широкая стартовая зона.", MoveStyle.FORWARD_SIDE, BoardLayout.FULL_ROWS),
+    Mode(17,"Узкий мост","Тактика","Только прямой ход вперёд по центральным дорожкам.", MoveStyle.FORWARD, BoardLayout.CROSS),
+    Mode(18,"Лабиринт","Тактика","Диагональные шашки стартуют в шахматной расстановке.", MoveStyle.DIAGONAL, BoardLayout.STAGGERED),
+    Mode(19,"Длинные ноги","Движение","Каждая фигура может скользить по диагонали.", MoveStyle.SLIDER, BoardLayout.CLASSIC, true),
+    Mode(20,"Летающий марш","Движение","Длинные прямые ходы только вперёд.", MoveStyle.FORWARD_TWO, BoardLayout.SIDE_LINES, true),
+    Mode(21,"Шахматный конь","Движение","Прыжки буквой «Г»; можно снимать фигуру на клетке приземления.", MoveStyle.KNIGHT, BoardLayout.CORNERS, false, false),
+    Mode(22,"Таран","Движение","Прыжок через врага по прямой — единственный способ атаки.", MoveStyle.HOPPER, BoardLayout.FULL_ROWS),
+    Mode(23,"Диагональный шторм","Арена","Дальнобойные диагонали и обязательное взятие.", MoveStyle.SLIDER, BoardLayout.RING, true),
+    Mode(24,"Крестовый поход","Арена","Прямые и диагональные шаги во все стороны.", MoveStyle.CROSS, BoardLayout.CORNERS),
+    Mode(25,"Коридор","Тактика","Ходы только по вертикали и горизонтали.", MoveStyle.ORTHOGONAL, BoardLayout.CROSS),
+    Mode(26,"Разворот","Хаос","Движение вперёд, назад и в стороны — без диагоналей.", MoveStyle.CROSS, BoardLayout.FULL_ROWS),
+    Mode(27,"Квадратная армия","Арена","Полные ряды фигур вместо привычных тёмных клеток.", MoveStyle.DIAGONAL, BoardLayout.FULL_ROWS),
+    Mode(28,"Четыре крепости","Арена","Стартовые позиции собраны в четырёх углах поля.", MoveStyle.DIAGONAL, BoardLayout.CORNERS),
+    Mode(29,"Центральный плацдарм","Арена","Бой начинается с центральных полос поля.", MoveStyle.FORWARD_SIDE, BoardLayout.CENTER),
+    Mode(30,"Кольцо смерти","Арена","Стартовые позиции образуют кольцевые фланги.", MoveStyle.CROSS, BoardLayout.RING),
+    Mode(31,"Только вперёд — жёстко","Испытание","Ни шага назад и ни шага вбок. Только вперёд.", MoveStyle.FORWARD, BoardLayout.STAGGERED),
+    Mode(32,"Боковой король","Испытание","Только боковые перемещения, даже после коронации.", MoveStyle.SIDEWAYS, BoardLayout.CORNERS, true),
+    Mode(33,"Конный хаос","Хаос","Конные прыжки и старт из четырёх углов.", MoveStyle.KNIGHT, BoardLayout.CORNERS, false, false),
+    Mode(34,"Прыжок веры","Хаос","Прыгуны, широкая расстановка и свободное взятие.", MoveStyle.HOPPER, BoardLayout.RING, false, false),
+    Mode(35,"Шахматная сетка","Тактика","Фигуры стоят не рядами, а в смещённой сетке.", MoveStyle.DIAGONAL, BoardLayout.STAGGERED),
+    Mode(36,"Узкий фронт","Тактика","Обе армии выходят на поле через центральные колонки.", MoveStyle.FORWARD_SIDE, BoardLayout.CROSS),
+    Mode(37,"Стрела","Движение","Двойной прямой шаг и классическое обязательное взятие.", MoveStyle.FORWARD_TWO),
+    Mode(38,"Сверхдамки","Хаос","Все фигуры — дамки с дальним диагональным ходом.", MoveStyle.SLIDER, BoardLayout.CLASSIC, true, true, true),
+    Mode(39,"Линия фронта","Движение","Ходить разрешено только по прямым линиям.", MoveStyle.ORTHOGONAL, BoardLayout.SIDE_LINES),
+    Mode(40,"Восемь дорог","Хаос","Свободное движение по любому соседнему направлению.", MoveStyle.CROSS, BoardLayout.RING, false, false),
+    Mode(41,"Слалом","Тактика","Только диагонали, но расстановка змейкой.", MoveStyle.DIAGONAL, BoardLayout.STAGGERED),
+    Mode(42,"Молниеносный конь","Скорость","Конные прыжки с широкими стартовыми рядами.", MoveStyle.KNIGHT, BoardLayout.FULL_ROWS, false, false),
+    Mode(43,"Охотник","Тактика","Диагональное движение во все стороны.", MoveStyle.BACK_DIAGONAL),
+    Mode(44,"Охота без правил","Хаос","Телепортация и возможность отказаться от взятия.", MoveStyle.TELEPORT, BoardLayout.CORNERS, false, false),
+    Mode(45,"Силовой клин","Арена","Пешки идут прямо вперёд через центральный коридор.", MoveStyle.FORWARD, BoardLayout.CROSS),
+    Mode(46,"Боковая мясорубка","Хаос","Все сражения идут по горизонтали.", MoveStyle.SIDEWAYS, BoardLayout.FULL_ROWS, false, false),
+    Mode(47,"Королевский крест","Арена","Дамки и пешки используют все восемь направлений.", MoveStyle.CROSS, BoardLayout.CENTER, true),
+    Mode(48,"Прыжки через строй","Тактика","Прыжки через противника по вертикали и горизонтали.", MoveStyle.HOPPER, BoardLayout.SIDE_LINES),
+    Mode(49,"Смешанная армия","Хаос","Дальние диагонали на поле с четырьмя стартовыми зонами.", MoveStyle.SLIDER, BoardLayout.CORNERS, true, false),
+    Mode(50,"Абсолютный дурдом","Хаос","Телепорт, свободное взятие и стартовое кольцо.", MoveStyle.TELEPORT, BoardLayout.RING, false, false)
 )
 
 data class Piece(val side: Int, val king: Boolean = false)
@@ -280,64 +289,178 @@ fun GameScreen(mode: Mode, foreground: Color, dark: Boolean, onBack: () -> Unit)
 }
 
 private fun initialBoard(mode: Mode): List<Piece?> {
-    val b = MutableList<Piece?>(64) { null }
-    for (r in 0..2) for (c in 0..7) if ((r + c) % 2 == 1) b[r * 8 + c] = Piece(2, mode.chaos == 4)
-    for (r in 5..7) for (c in 0..7) if ((r + c) % 2 == 1) b[r * 8 + c] = Piece(1, mode.chaos == 4)
-    if (mode.chaos == 2) {
-        for (i in b.indices) if (b[i]?.side == 1) { b[i] = null; break }
+    val board = MutableList<Piece?>(64) { null }
+    for (r in 0..7) for (c in 0..7) {
+        val cell = when (mode.layout) {
+            BoardLayout.CLASSIC -> if ((r + c) % 2 == 1) {
+                when { r <= 2 -> 2; r >= 5 -> 1; else -> 0 }
+            } else 0
+            BoardLayout.FULL_ROWS -> when { r <= 1 -> 2; r >= 6 -> 1; else -> 0 }
+            BoardLayout.SIDE_LINES -> if (c in listOf(0,1,6,7)) when { r <= 2 -> 2; r >= 5 -> 1; else -> 0 } else 0
+            BoardLayout.CORNERS -> if ((c <= 2 || c >= 5) && (r <= 2 || r >= 5) && (r + c) % 2 == 1) {
+                if (r <= 2) 2 else 1
+            } else 0
+            BoardLayout.CENTER -> if (c in 2..5 && (r + c) % 2 == 1) {
+                when { r <= 2 -> 2; r >= 5 -> 1; else -> 0 }
+            } else 0
+            BoardLayout.CROSS -> if (c in 2..5) {
+                when { r <= 2 -> 2; r >= 5 -> 1; else -> 0 }
+            } else 0
+            BoardLayout.STAGGERED -> if (r <= 2 || r >= 5) {
+                if ((r % 2 == 0 && (r + c) % 2 == 1) || (r % 2 == 1 && c % 2 == 0)) {
+                    if (r <= 2) 2 else 1
+                } else 0
+            } else 0
+            BoardLayout.RING -> if ((r <= 1 || r >= 6) && (c <= 1 || c >= 6)) {
+                if ((r + c) % 2 == 1) { if (r <= 1) 2 else 1 } else 0
+            } else 0
+        }
+        if (cell != 0) board[r * 8 + c] = Piece(cell, mode.allKings)
     }
-    return b
+    return board
 }
 
-private fun legalMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
+private fun forward(row: Int, side: Int): Int = if (side == 1) -1 else 1
+
+private fun directions(piece: Piece, mode: Mode, row: Int): List<Pair<Int,Int>> {
+    val f = forward(row, piece.side)
+    return when (mode.style) {
+        MoveStyle.DIAGONAL -> if (piece.king || mode.flyingKings) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+            else listOf(f to -1, f to 1)
+        MoveStyle.FORWARD -> if (piece.king) listOf(-1 to 0, 1 to 0) else listOf(f to 0)
+        MoveStyle.SIDEWAYS -> listOf(0 to -1, 0 to 1)
+        MoveStyle.FORWARD_SIDE -> if (piece.king) listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+            else listOf(f to 0, 0 to -1, 0 to 1)
+        MoveStyle.ORTHOGONAL -> if (piece.king) listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+            else listOf(f to 0, 0 to -1, 0 to 1)
+        MoveStyle.CROSS -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1, -1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        MoveStyle.KNIGHT -> emptyList()
+        MoveStyle.HOPPER -> listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+        MoveStyle.SLIDER -> listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        MoveStyle.FORWARD_TWO -> if (piece.king) listOf(-1 to 0, 1 to 0) else listOf(f to 0)
+        MoveStyle.BACK_DIAGONAL -> listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        MoveStyle.TELEPORT -> emptyList()
+        MoveStyle.KING_ONLY -> if (!piece.king) emptyList() else listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+    }
+}
+
+private fun pieceMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
     val piece = board[row * 8 + col] ?: return emptyList()
-    val dirs = if (piece.king || mode.backwardCapture) listOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
-               else if (piece.side == 1) listOf(-1 to -1, -1 to 1) else listOf(1 to -1, 1 to 1)
-    val captures = mutableListOf<Move>()
-    val steps = mutableListOf<Move>()
-    for ((dr,dc) in dirs) {
-        if (piece.king && mode.flyingKings) {
-            var distance = 1
-            while (row + dr * distance in 0..7 && col + dc * distance in 0..7) {
-                val rr = row + dr * distance; val cc = col + dc * distance
-                val target = board[rr * 8 + cc]
-                if (target == null) {
-                    steps.add(Move(rr,cc))
-                } else {
-                    if (target.side != piece.side && rr + dr in 0..7 && cc + dc in 0..7 && board[(rr+dr)*8+cc+dc] == null) {
-                        captures.add(Move(rr+dr,cc+dc,listOf(rr to cc)))
-                    }
-                    break
+    if (mode.style == MoveStyle.KING_ONLY && !piece.king) return emptyList()
+
+    if (mode.style == MoveStyle.TELEPORT) {
+        return board.indices.mapNotNull { idx ->
+            if (idx == row * 8 + col) null else {
+                val target = board[idx]
+                val rr = idx / 8
+                val cc = idx % 8
+                when {
+                    target == null -> Move(rr, cc)
+                    target.side != piece.side -> Move(rr, cc, listOf(rr to cc))
+                    else -> null
                 }
-                distance++
-            }
-        } else {
-            val rr = row + dr; val cc = col + dc
-            if (rr !in 0..7 || cc !in 0..7) continue
-            val target = board[rr * 8 + cc]
-            if (target == null) steps.add(Move(rr,cc))
-            else if (target.side != piece.side) {
-                val jr = rr + dr; val jc = cc + dc
-                if (jr in 0..7 && jc in 0..7 && board[jr * 8 + jc] == null) captures.add(Move(jr,jc,listOf(rr to cc)))
             }
         }
     }
-    val allCaptures = board.indices.filter { board[it]?.side == piece.side }.flatMap { idx ->
-        legalCapturesOnly(board, idx / 8, idx % 8, mode)
+
+    if (mode.style == MoveStyle.KNIGHT) {
+        val offsets = listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
+        return offsets.mapNotNull { (dr,dc) ->
+            val rr = row + dr
+            val cc = col + dc
+            if (rr !in 0..7 || cc !in 0..7) null else {
+                val target = board[rr * 8 + cc]
+                when {
+                    target == null -> Move(rr, cc)
+                    target.side != piece.side -> Move(rr, cc, listOf(rr to cc))
+                    else -> null
+                }
+            }
+        }
     }
-    if (mode.mustCapture && allCaptures.isNotEmpty()) return captures
-    return if (captures.isNotEmpty() && mode.mustCapture) captures else steps + captures
+
+    val dirs = directions(piece, mode, row)
+    val quiet = mutableListOf<Move>()
+    val captures = mutableListOf<Move>()
+
+    if (mode.style == MoveStyle.HOPPER) {
+        for ((dr,dc) in dirs) {
+            val r1 = row + dr; val c1 = col + dc
+            val r2 = row + dr * 2; val c2 = col + dc * 2
+            if (r1 !in 0..7 || c1 !in 0..7) continue
+            val near = board[r1 * 8 + c1]
+            if (near == null) quiet.add(Move(r1,c1))
+            else if (near.side != piece.side && r2 in 0..7 && c2 in 0..7 && board[r2 * 8 + c2] == null) {
+                captures.add(Move(r2,c2,listOf(r1 to c1)))
+            }
+        }
+    } else {
+        val range = when {
+            mode.style == MoveStyle.SLIDER -> 7
+            mode.style == MoveStyle.FORWARD_TWO -> 2
+            piece.king && mode.flyingKings -> 7
+            else -> 1
+        }
+        for ((dr,dc) in dirs) {
+            for (distance in 1..range) {
+                val rr = row + dr * distance
+                val cc = col + dc * distance
+                if (rr !in 0..7 || cc !in 0..7) break
+                val target = board[rr * 8 + cc]
+                if (target == null) {
+                    if (distance == 1 || range > 1) quiet.add(Move(rr,cc))
+                } else {
+                    if (target.side != piece.side && (distance == 1 || range > 1)) {
+                        val lr = rr + dr
+                        val lc = cc + dc
+                        if (lr in 0..7 && lc in 0..7 && board[lr * 8 + lc] == null) {
+                            captures.add(Move(lr,lc,listOf(rr to cc)))
+                        }
+                    }
+                    break
+                }
+            }
+        }
+    }
+
+    val anyCapture = board.indices.asSequence()
+        .filter { board[it]?.side == piece.side }
+        .flatMap { idx -> pieceMovesWithoutGlobalCapture(board, idx / 8, idx % 8, mode).asSequence() }
+        .any { it.captured.isNotEmpty() }
+
+    return if (mode.mustCapture && anyCapture) captures else quiet + captures
 }
 
-private fun legalCapturesOnly(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
-    val p = board[row * 8 + col] ?: return emptyList()
-    val dirs = if (p.king || mode.backwardCapture) listOf(-1 to -1,-1 to 1,1 to -1,1 to 1)
-               else if (p.side == 1) listOf(-1 to -1,-1 to 1) else listOf(1 to -1,1 to 1)
-    return dirs.mapNotNull { (dr,dc) ->
-        val r = row + dr; val c = col + dc
-        if (r in 0..7 && c in 0..7 && board[r*8+c]?.side == 3-p.side) {
-            val jr = r+dr; val jc = c+dc
-            if (jr in 0..7 && jc in 0..7 && board[jr*8+jc] == null) Move(jr,jc,listOf(r to c)) else null
-        } else null
+private fun pieceMovesWithoutGlobalCapture(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
+    val piece = board[row * 8 + col] ?: return emptyList()
+    if (mode.style == MoveStyle.KING_ONLY && !piece.king) return emptyList()
+    if (mode.style == MoveStyle.TELEPORT || mode.style == MoveStyle.KNIGHT) {
+        return pieceMoves(board, row, col, mode).filter { it.captured.isNotEmpty() }
     }
+    val dirs = directions(piece, mode, row)
+    val result = mutableListOf<Move>()
+    if (mode.style == MoveStyle.HOPPER) {
+        for ((dr,dc) in dirs) {
+            val r1=row+dr; val c1=col+dc; val r2=row+dr*2; val c2=col+dc*2
+            if (r1 in 0..7 && c1 in 0..7 && board[r1*8+c1]?.side == 3-piece.side &&
+                r2 in 0..7 && c2 in 0..7 && board[r2*8+c2] == null) result.add(Move(r2,c2,listOf(r1 to c1)))
+        }
+    } else {
+        val range = if (mode.style == MoveStyle.SLIDER || (piece.king && mode.flyingKings)) 7 else if (mode.style == MoveStyle.FORWARD_TWO) 2 else 1
+        for ((dr,dc) in dirs) for (distance in 1..range) {
+            val rr=row+dr*distance; val cc=col+dc*distance
+            if (rr !in 0..7 || cc !in 0..7) break
+            val target=board[rr*8+cc]
+            if (target == null) continue
+            if (target.side != piece.side && (distance == 1 || range > 1)) {
+                val lr=rr+dr; val lc=cc+dc
+                if (lr in 0..7 && lc in 0..7 && board[lr*8+lc] == null) result.add(Move(lr,lc,listOf(rr to cc)))
+            }
+            break
+        }
+    }
+    return result
 }
+
+private fun legalMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> =
+    pieceMoves(board, row, col, mode)
