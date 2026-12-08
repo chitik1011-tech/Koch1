@@ -344,10 +344,8 @@ private fun directions(piece: Piece, mode: Mode, row: Int): List<Pair<Int,Int>> 
     }
 }
 
-private fun pieceMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
+private fun specialMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
     val piece = board[row * 8 + col] ?: return emptyList()
-    if (mode.style == MoveStyle.KING_ONLY && !piece.king) return emptyList()
-
     if (mode.style == MoveStyle.TELEPORT) {
         return board.indices.mapNotNull { idx ->
             if (idx == row * 8 + col) null else {
@@ -362,21 +360,32 @@ private fun pieceMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): Lis
             }
         }
     }
-
-    if (mode.style == MoveStyle.KNIGHT) {
-        val offsets = listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
-        return offsets.mapNotNull { (dr,dc) ->
-            val rr = row + dr
-            val cc = col + dc
-            if (rr !in 0..7 || cc !in 0..7) null else {
-                val target = board[rr * 8 + cc]
-                when {
-                    target == null -> Move(rr, cc)
-                    target.side != piece.side -> Move(rr, cc, listOf(rr to cc))
-                    else -> null
-                }
+    val offsets = listOf(-2 to -1, -2 to 1, -1 to -2, -1 to 2, 1 to -2, 1 to 2, 2 to -1, 2 to 1)
+    return offsets.mapNotNull { (dr,dc) ->
+        val rr = row + dr
+        val cc = col + dc
+        if (rr !in 0..7 || cc !in 0..7) null else {
+            val target = board[rr * 8 + cc]
+            when {
+                target == null -> Move(rr, cc)
+                target.side != piece.side -> Move(rr, cc, listOf(rr to cc))
+                else -> null
             }
         }
+    }
+}
+
+private fun pieceMoves(board: List<Piece?>, row: Int, col: Int, mode: Mode): List<Move> {
+    val piece = board[row * 8 + col] ?: return emptyList()
+    if (mode.style == MoveStyle.KING_ONLY && !piece.king) return emptyList()
+
+    if (mode.style == MoveStyle.TELEPORT || mode.style == MoveStyle.KNIGHT) {
+        val raw = specialMoves(board, row, col, mode)
+        val anyCapture = board.indices.asSequence()
+            .filter { board[it]?.side == piece.side }
+            .flatMap { idx -> specialMoves(board, idx / 8, idx % 8, mode).asSequence() }
+            .any { it.captured.isNotEmpty() }
+        return if (mode.mustCapture && anyCapture) raw.filter { it.captured.isNotEmpty() } else raw
     }
 
     val dirs = directions(piece, mode, row)
@@ -435,7 +444,7 @@ private fun pieceMovesWithoutGlobalCapture(board: List<Piece?>, row: Int, col: I
     val piece = board[row * 8 + col] ?: return emptyList()
     if (mode.style == MoveStyle.KING_ONLY && !piece.king) return emptyList()
     if (mode.style == MoveStyle.TELEPORT || mode.style == MoveStyle.KNIGHT) {
-        return pieceMoves(board, row, col, mode).filter { it.captured.isNotEmpty() }
+        return specialMoves(board, row, col, mode).filter { it.captured.isNotEmpty() }
     }
     val dirs = directions(piece, mode, row)
     val result = mutableListOf<Move>()
